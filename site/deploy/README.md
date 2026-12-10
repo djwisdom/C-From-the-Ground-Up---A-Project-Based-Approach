@@ -179,65 +179,6 @@ stay in the database. Changing `BETTER_AUTH_SECRET` signs everyone out and
 makes the stored GitHub tokens unreadable (they are never used after sign-in).
 The nightly backup includes this file.
 
-## Analytics
-
-Page-view statistics come from a self-hosted [Umami](https://umami.is)
-(BUILD.md W9, decision D9): no cookies, no IP addresses stored, and nothing
-sent to a third party. It runs as `umami.service` on `127.0.0.1:4321` with
-its own `umami` database. The site's Caddy file passes only two of its paths
-to the public, `/stats/script.js` (the tracker) and `/stats/api/send` (where
-the tracker reports a page view); its dashboard is never public. The site
-loads the tracker only when `UMAMI_WEBSITE_ID` in
-`site/src/lib/analytics.ts` is set, so it is off until the steps below are
-done. If Umami is down, the tracker fails quietly and the site is unaffected.
-
-To set it up (or update it after changing `UMAMI_VERSION` in `install.sh`):
-
-1. As root, from a checkout of the repository on the server:
-
-   ```sh
-   /usr/local/sbin/with-deploy-lock site/deploy/umami/install.sh
-   ```
-
-   It creates the `umami` user, role, database and
-   `/etc/web-apps/umami/umami.env`, builds the pinned Umami release from
-   GitHub as the `umami` user, and starts the service. Umami's first build
-   creates the login `admin` with the password `umami`, which anyone can look
-   up, so before the service starts the script replaces it with a random
-   password and keeps that in `/etc/web-apps/umami/admin-password` (root
-   only). It does this only while `umami` still works: a password you chose
-   is never touched, and running the script again is safe. It ends by
-   checking that the running service refuses `admin` / `umami`.
-
-2. Open the dashboard through an SSH tunnel from your own machine, then go to
-   <http://localhost:4321>:
-
-   ```sh
-   ssh -N -L 4321:127.0.0.1:4321 root@ubuntu-vm
-   ```
-
-3. Sign in as `admin` with the password from the server
-   (`sudo cat /etc/web-apps/umami/admin-password`). You can change it under
-   Settings, Profile; if you do, delete that file, which would then be stale.
-4. Add a website: name `C From The Ground Up`, domain `cfromthegroundup.com`.
-   Copy its website ID (a UUID).
-5. Put the ID in `UMAMI_WEBSITE_ID` in `site/src/lib/analytics.ts`, commit,
-   and deploy as usual. Check that a page view appears in the dashboard, and
-   that the tracker answers through Caddy:
-
-   ```sh
-   curl -sI https://cfromthegroundup.com/stats/script.js | head -1   # HTTP/2 200
-   ```
-
-Umami runs on the host's pinned toolchain like the site: `umami.service`
-starts it with `/opt/node-26/bin/node`, and `install.sh` builds it with that
-Node and the host's pnpm (`/opt/pnpm`). Umami v3.4.1 asks for pnpm 12.3.4 in
-`engines.pnpm`; the host's 12.18.0 builds it from its lockfile unchanged.
-
-To turn analytics off, set `UMAMI_WEBSITE_ID` back to `''` and deploy; to
-remove Umami, `systemctl disable --now umami` as well. The `umami` database
-is not in the nightly backup: losing it loses only statistics.
-
 ## If a deploy fails
 
 There is no rollback (maintainer's decision, 2026-11-21). Cutover stops at the

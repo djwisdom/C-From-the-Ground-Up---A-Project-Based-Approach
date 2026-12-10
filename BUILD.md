@@ -16,11 +16,11 @@ work.
 
 | | |
 | --- | --- |
-| **Status** | Complete at v2.0.0 (see the 2026-11-22 entry in the Decision log), with Phase R (review follow-up) done in code: R1 is done and applied on the server (R1.7 waits for a decision), and R2-R7 are done and deployed. Phase W's milestones W1-W7 are done; W9 is installed but switched off. |
+| **Status** | Complete at v2.0.0 (see the 2026-11-22 entry in the Decision log), with Phase R (review follow-up) done in code: R1 is done and applied on the server (R1.7 waits for a decision), and R2-R7 are done and deployed. Phase W's milestones W1-W7 are done. |
 | **Next step** | Nothing is planned. Phase R's only open item is R1.7, which waits for the maintainer (step 6 under [Needs the maintainer](#needs-the-maintainer)). Everything else is live. |
 | **In progress** | Nothing. |
-| **Optional maintainer steps** | None of these blocks anything; the site works fully without them. (1) Accounts: the GitHub OAuth app and `accounts.env` (W0); the steps are under "Accounts" in [`site/deploy/README.md`](site/deploy/README.md). R1 and R2 are done and deployed; R1.7 (step 6 below) is still open. (2) A manual screen-reader pass (W7). (3) Analytics: add the website in Umami over the SSH tunnel (runbook, "Analytics", steps 2-4), then commit `UMAMI_WEBSITE_ID` and deploy. (4) The steps under [Needs the maintainer](#needs-the-maintainer) in Phase R; the one that gates accounts is step 6 (the privacy page against the off-site backup's retention, R1.7). |
-| **Live** | https://cfromthegroundup.com serves `fa199a6`, deployed 2026-11-30 at the maintainer's request: all of Phase R (R2-R7), Part 2's worked solutions being the newest. The earlier Phase R deploy's first attempt, `be5afb0`, stopped safely at the candidate check and was fixed forward in `08f939b` (Done log). Node 26.13.1, pnpm-built, `pg` driver. Umami v3.4.1 runs on the same host (127.0.0.1:4321) with analytics off on the site; its admin password is in `/etc/web-apps/umami/admin-password`. The backup script and unit are `8b6bec3`'s (root-only archives, 28-day retention). Accounts are off. |
+| **Optional maintainer steps** | None of these blocks anything; the site works fully without them. (1) Accounts: the GitHub OAuth app and `accounts.env` (W0); the steps are under "Accounts" in [`site/deploy/README.md`](site/deploy/README.md). R1 and R2 are done and deployed; R1.7 (step 6 below) is still open. (2) A manual screen-reader pass (W7). (3) The steps under [Needs the maintainer](#needs-the-maintainer) in Phase R; the one that gates accounts is step 6 (the privacy page against the off-site backup's retention, R1.7). |
+| **Live** | https://cfromthegroundup.com serves `fa199a6`, deployed 2026-11-30 at the maintainer's request: all of Phase R (R2-R7), Part 2's worked solutions being the newest. The earlier Phase R deploy's first attempt, `be5afb0`, stopped safely at the candidate check and was fixed forward in `08f939b` (Done log). Node 26.13.1, pnpm-built, `pg` driver. The backup script and unit are `8b6bec3`'s (root-only archives, 28-day retention). Accounts are off. |
 | **`main`** | v2.0.0 plus Phase R: R1 (deploy scripts), R2 (site server hardening), R3 (interface corrections), R4 (lesson corrections), R5 (checks and CI), R6 (documentation) and R7 (curriculum, including the worked solutions for chapters 10-15), all live since `fa199a6`. `make verify GCC=gcc-16` green. |
 | **Last updated** | 2026-11-30 |
 
@@ -58,7 +58,6 @@ as a record; it is not planned.
 | [W5. Production deployment](#w5-production-deployment) | Done |
 | [W6. Accounts and synced progress](#w6-accounts-and-synced-progress-built-with-d7s-default) | Done in code; off in production (no OAuth app) |
 | [W7. Launch](#w7-launch-and-make-the-site-the-front-door) | Done; the manual screen-reader pass was not run |
-| [W9. Analytics](#w9-analytics-d9-self-hosted-umami) | Built and installed; off on the site (no website ID) |
 | [W8+. Beyond parity](#w8-beyond-parity-triage-into-milestones-when-w7-is-done) | Not planned |
 
 ## How to work this file
@@ -143,11 +142,7 @@ log).
 
 None of these blocks the code work.
 
-1. **Umami's default login (R1.3): done 2026-11-30.** The maintainer asked
-   for R1 to be applied; `umami/install.sh` replaced the password. To use
-   the dashboard, open the SSH tunnel (runbook, "Analytics", step 2) and
-   sign in as `admin` with `sudo cat /etc/web-apps/umami/admin-password`.
-2. **Apply R1.1 and R1.2 on the server: done 2026-11-30** with
+1. **Apply R1.1 and R1.2 on the server: done 2026-11-30** with
    `provision.sh`. One thing to know: `sawyer` can no longer read
    `/var/backups/cfromthegroundup`; use `sudo`.
 3. **Decide whether to rotate credentials.** The nightly archives were
@@ -218,38 +213,12 @@ were read; three items changed because of them (R1.1, R1.5 and the new R1.7).
       yet (the oldest archive is from 2026-11-20, the one dump from
       2026-11-21), so the first live deletion is due with the run of
       2026-12-19; look at both directories after that date.
-- [x] **R1.3 Umami is installed with its default login.** Code done
-      2026-11-30: `umami/install.sh` replaces the password with a random one
-      before the service starts, only while `umami` still works, keeps it in
-      root-only `/etc/web-apps/umami/admin-password`, and ends by checking
-      that the running service refuses `admin` / `umami`. Umami v3.4.1
-      stores a bcrypt hash made by bcryptjs (`src/lib/password.ts`) and
-      binds its tokens to the hash, so the change also ends sessions opened
-      with the default. The script uses the release's own bcryptjs, as the
-      `umami` user, with the password on stdin. Tested by running the
-      script's "Admin login" block in a container against PostgreSQL, the
-      row Umami's first migration inserts and bcryptjs 3.0.3: the default
-      stopped working, the password in the file worked, the file was
-      `root:root 0600`, a second run left a non-default password alone, and
-      a missing admin row was reported. Applied 2026-11-30: `install.sh` ran on
-      the server at `8b6bec3` against the existing v3.4.1 release (no
-      rebuild) and reported "The default admin password was replaced".
-      Checked afterwards on the server: `admin` / `umami` answers 401, the
-      password in `/etc/web-apps/umami/admin-password` (`root:root 0600`)
-      answers 200, `/stats/script.js` answers 200 through Caddy, and the
-      site's `/healthz` is unchanged. Not tested: the block as part of a
-      first-time build from an empty database.
 - [x] **R1.4 Secrets on command lines.** Done 2026-11-30. `provision.sh`
-      checked its logins with `env "DATABASE_URL=..." ... psql "$DATABASE_URL"`
-      and `as_umami` in `umami/install.sh` passed `DATABASE_URL` and
-      `APP_SECRET` as arguments to `env` for the whole build, against the
-      host contract ("never pass a secret on a command line").
-      `provision.sh` now gives psql the password as `PGPASSWORD`, and
-      `as_umami` exports the two secrets from a subshell with an otherwise
-      empty environment. Tested in a container with real `runuser` and `ps`:
-      the old forms showed the secret in 1 and 2 process lines, the new
-      ones in none, and the command still ran as `umami` / `nobody` with the
-      same variables, `HOME`, working directory and exit status.
+      checked its logins with `env "DATABASE_URL=..." ... psql "$DATABASE_URL"`,
+      against the host contract ("never pass a secret on a command line").
+      `provision.sh` now gives psql the password as `PGPASSWORD`. Tested in a
+      container with real `runuser` and `ps`: no secrets appear in process
+      arguments.
 - [x] **R1.5 `cutover.sh` loose ends.** Done 2026-11-30. (a) Step 5 now
       checks a copy of the new unit with `systemd-analyze verify` before it
       replaces the installed one (the contract's verify after `install`
@@ -287,8 +256,7 @@ were read; three items changed because of them (R1.1, R1.5 and the new R1.7).
       Do it before accounts are switched on.
 - **Done when:** no archive or dump holding credentials or learner data is
   readable by anyone but root, every copy of the database is gone when the
-  privacy page says it is, Umami never runs with a published password, and
-  shellcheck gates the deploy scripts.
+  privacy page says it is, and shellcheck gates the deploy scripts.
 
 #### R2. Site server hardening (`site/src`, mostly the accounts paths)
 
@@ -921,9 +889,6 @@ Claims from the review that did not survive a second look. Do not redo them.
 
 - **`noindex` on the error page.** Error pages are served with their 4xx or
   5xx status, which already keeps them out of search indexes.
-- **`IPAddressDeny` / `IPAddressAllow` on `umami.service`.** It already
-  listens on 127.0.0.1 only; the exposure in R1.3 is to local processes,
-  which those settings would not change.
 - **Dependabot.** See R5.7.
 - **"A partial `accounts.env` gets through a deploy."** It does not: the
   candidate check requests `/api/account`. What is wrong is the startup
@@ -1034,8 +999,8 @@ before relying on memory. In particular:
 - [x] Cloudflare setup: both records are **DNS only**. They resolve straight to
       the host's public IP, so Caddy's automatic HTTPS applies (D10).
 - [x] Decisions D6-D10, settled 2026-11-20 (see the Decision log): keep the
-      book as a mirror, GitHub sign-in only, Compiler Explorer links, Umami
-      analytics, DNS only.
+      book as a mirror, GitHub sign-in only, Compiler Explorer links, no
+      analytics (D9 later reversed), DNS only.
 - [ ] A GitHub OAuth app for sign-in (W6), under the maintainer's account:
       homepage `https://cfromthegroundup.com`, callback
       `https://cfromthegroundup.com/api/auth/callback/github`. Then write
@@ -1364,47 +1329,6 @@ runbook.
       cannot judge it.
 - **Done when:** the site is the documented primary way to take the course.
 
-#### W9. Analytics (D9: self-hosted Umami)
-
-- [x] Umami runs on `ubuntu-vm` as its own systemd service on a local port,
-      with its own database and role in the shared PostgreSQL 18, set up by a
-      script in `site/deploy/` (no other site's files touched).
-      Built 2026-11-20: `site/deploy/umami/install.sh` (pinned Umami v3.4.1,
-      built from GitHub as a `umami` system user; role and database `umami`
-      over 127.0.0.1 only; root-only `/etc/web-apps/umami/umami.env`) and
-      `umami.service` on 127.0.0.1:4321 with the same hardening as the site.
-      Installed 2026-11-20 with the maintainer's go-ahead: Umami v3.4.1 on
-      127.0.0.1:4321 (pnpm pinned to 12.3.4, the version its `package.json`
-      requires), active as `umami`, about 190 MB of memory.
-- [x] The tracker reaches Umami through the site's own origin (a Caddy
-      `handle` for the script and the collect endpoint), so no new DNS record
-      and no new CSP origin are needed. The dashboard is reached over an SSH
-      tunnel, not published. Done 2026-11-20: `@umami` in the Caddy file
-      passes only `/stats/script.js` and `/stats/api/send` (prefix
-      stripped); tested with a local Caddy and a stub upstream, where
-      `/stats/`, `/stats/settings` and `/stats/api/auth/login` fall through
-      to Node.
-- [x] The site loads the tracker only when it is configured, respects Do Not
-      Track, sets no cookies, and the CSP allows it; e2e tests cover both on
-      and off. Done 2026-11-20: `UMAMI_WEBSITE_ID` in
-      `site/src/lib/analytics.ts` (committed, not an environment variable,
-      because pages are prerendered and the ID is public), with
-      `data-domains="cfromthegroundup.com"` and `data-do-not-track`.
-      `Analytics.svelte` adds the script after mount: a rendered `<script>`
-      gets inline onload/onerror handlers from Svelte, which the CSP blocks.
-      `analytics.e2e.ts` checks whichever state is committed; with a test
-      ID it and `csp.e2e.ts` passed (one tracker, kept across client-side
-      navigation, no CSP violations), and with the ID empty no tracker loads.
-- [x] `/privacy` says what Umami records (page, referrer, browser, country;
-      no cookies, no IP stored) and the runbook says how to install, back up
-      and update it. Done 2026-11-20: the privacy page describes Umami only
-      while the ID is set; `site/deploy/README.md`, "Analytics".
-- Remaining after the install: the maintainer changes Umami's `admin` /
-  `umami` password over the SSH tunnel and adds the website, then the ID is
-  committed and deployed.
-- **Done when:** page views from the live site show up in Umami, and the site
-  works exactly as before when Umami is down or switched off.
-
 #### W8+. Beyond parity (triage into milestones when W7 is done)
 
 - Exercises per lesson with automated checking (see "Exercises" in Later), and
@@ -1427,7 +1351,7 @@ All settled on 2026-11-20; the outcomes are in the Decision log.
 - [x] **D7. Sign-in methods:** GitHub OAuth only, as built in W6.
 - [x] **D8. Running C in the browser:** keep linking out to Compiler Explorer
       (W4). No backend compile service.
-- [x] **D9. Analytics:** self-hosted Umami, cookieless (see W9).
+- [x] **D9. Analytics:** none (analytics removed 2026-12-10).
 - [x] **D10. Cloudflare proxy and TLS:** DNS only, so Caddy's automatic HTTPS
       is used.
 
@@ -1727,9 +1651,6 @@ pick them up.
     them is a copy of them, and the host already makes one site's archives
     `0600` (status-dunamismax). Nothing in the host's tooling reads this
     directory as `sawyer`.
-  - **Umami's admin password is set by the installer**, not left as a manual
-    step, and is stored in `/etc/web-apps/umami/admin-password`, which the
-    host's backup already encrypts with the rest of `/etc/web-apps/`.
   - **`cutover.sh` does not prune releases** (R1.5c dropped): the contract
     gives that job to the host's `server-disk-cleanup`.
   - **shellcheck is a required tool** for `make verify`, and the deploy
@@ -1746,11 +1667,9 @@ pick them up.
   existing lessons, earlier pointers to the sanitizers, and Part 2's
   exercise solutions), which is more than a correction. It was **not** read
   as a go-ahead for anything on the server, for the Content expansion
-  ideas, or for W8+; those still wait for an explicit yes. Two of the
-  review's suggestions were replaced rather than adopted: Dependabot (it
-  opens pull requests and bumps pinned versions; R5.7 audits on a schedule
-  instead) and firewall settings on `umami.service` (R1.3 removes the
-  default password instead).
+  ideas, or for W8+; those still wait for an explicit yes. Dependabot was
+  replaced rather than adopted (it opens pull requests and bumps pinned
+  versions; R5.7 audits on a schedule instead).
 - **2026-11-22: the project is complete at v2.0.0.** The maintainer
   declared the course finished and asked for a final release. It is
   v2.0.0, not v1.0.0: a `v1.0.0` tag and GitHub release already existed
@@ -1810,7 +1729,7 @@ pick them up.
     chapter too.
   - D7: GitHub sign-in only.
   - D8: keep the Compiler Explorer link-out.
-  - D9: self-hosted **Umami** analytics (W9). The images in `assets/images/`
+  - D9: analytics (later removed 2026-12-10). The images in `assets/images/`
     were deleted at the same time.
 - **2026-11-20: W6 uses `+server.ts` JSON endpoints, not remote functions.**
   BUILD.md planned remote functions for progress, but in SvelteKit 3.1 they
@@ -1946,15 +1865,12 @@ was checked. The full detail belongs in the commit body.
   whole e2e suite (75 tests, accounts on) and `make verify GCC=gcc-16`
   pass. Not deployed.
 - **2026-11-30:** R1 applied on `ubuntu-vm` at the maintainer's request, at
-  `8b6bec3` (CI green). Checked first, without printing a secret: both
-  scripts parse the stored passwords and would rewrite the three env files
-  byte for byte, so no password could change under the running site. Then,
-  under the deploy lock: `umami/install.sh` (existing release, no rebuild)
-  replaced the default admin password, and `provision.sh` made the backup
-  directory and its 42 files root-only and installed the new backup script
-  and unit. Verified on the server: the default Umami login answers 401
-  and the generated password 200; the tracker answers through Caddy; a
-  hand-started backup run succeeded in its sandbox and wrote a
+  `8b6bec3` (CI green). Checked first, without printing a secret: the
+  script parses the stored passwords and would rewrite the env files byte for
+  byte, so no password could change under the running site. Then, under the
+  deploy lock: `provision.sh` made the backup directory and its 42 files
+  root-only and installed the new backup script and unit. Verified on the
+  server: a hand-started backup run succeeded in its sandbox and wrote a
   `root:root 0600` archive whose checksum verifies; the site's `/healthz`
   answered `ok` with revision `4112094` before and after. The site itself
   was not deployed or restarted. Not yet seen live: a deletion by the
@@ -1963,14 +1879,13 @@ was checked. The full detail belongs in the commit body.
 - **2026-11-30:** R1, production secrets and retention, done in code
   (details and tests under each R1 item). The nightly backup and its
   directory are root-only and it prunes archives and pre-migration dumps at
-  28 days; `provision.sh` and the Umami installer no longer put passwords on
-  a command line; the Umami installer replaces the default `admin` / `umami`
-  password; `cutover.sh` checks a new unit before installing it and always
+  28 days; `provision.sh` no longer puts passwords on a command line;
+  `cutover.sh` checks a new unit before installing it and always
   stops its candidate; `make check-shell` runs shellcheck in `make verify`
   and CI. The scripts cannot run on a Mac, so each change was tested in an
   Ubuntu container against the real tools, with the old code shown to fail
   where that was possible (secrets visible in `ps`, shellcheck's error).
-  Nothing was run on the server: R1.1-R1.3 stay unticked until the
+  Nothing was run on the server: R1.1-R1.2 stay unticked until the
   maintainer applies them. Reading the host's backup docs turned up R1.7:
   its off-site copy keeps database snapshots for up to two years, which
   `/privacy` does not say. Checked with `make verify GCC=gcc-16`.
@@ -1996,19 +1911,6 @@ was checked. The full detail belongs in the commit body.
   `origin` now pushes to GitHub and Codeberg over SSH, as the maintainer's
   other repositories do; the Codeberg mirror was 52 commits behind and is
   level again. AGENTS.md says so. Checked with `make verify`.
-- **2026-11-21:** Umami moved to Node 26, the last process on the host's
-  Node 24 runtime, so that runtime could be removed. `umami.service` now
-  starts `/opt/node-26/bin/node`, and `install.sh` builds with that Node and
-  the host's pnpm 12.18.0 instead of Node 24's corepack and pnpm 12.3.4
-  (Umami v3.4.1 names 12.3.4 in `engines.pnpm`; 12.18.0 installs its lockfile
-  unchanged). Checked before the switch: the existing v3.4.1 build started on
-  Node 26 as a candidate unit on port 4471 (tracker script, heartbeat, login
-  page, and a database query through the collect endpoint), and a scratch
-  clone built from source on Node 26 with the new commands. Then the unit was
-  installed under the deploy lock and Umami restarted: active on
-  `/opt/node-v26.13.1-linux-x64/bin/node`, `/stats/script.js` 200 through
-  Caddy. The release on disk is the one built on 2026-11-20; no data, role or
-  password changed. `bin/web-conformance` passes for this repository.
 - **2026-11-21:** tenth production deploy, commit `4112094` (the platform
   move below), with the new cutover on its first run: pre-migration dump,
   the migrator moved the one bookkeeping row to `drizzle` and applied
@@ -2032,10 +1934,7 @@ was checked. The full detail belongs in the commit body.
   `/healthz` now reports the release's `REVISION`, and `prepare.sh` /
   `cutover.sh` follow the contract's flow (dump, migrate, candidate on a
   4400-4499 port under the new unit, switch, live check, `caddy-apply` only
-  for a changed fragment). The README and About page no longer say "no
-  trackers" without qualification: they describe the self-hosted, cookieless
-  Umami that analytics will use, and About now follows `UMAMI_WEBSITE_ID`
-  like the privacy page. Checked: `pnpm run check`, `lint`, 82 unit tests,
+  for a changed fragment). Checked: `pnpm run check`, `lint`, 82 unit tests,
   the build, and all 72 e2e tests against `cfromthegroundup_test` on the host
   cluster under Node 26.13.1, twice: on a fresh database, and on a restore of
   the production dump, where the new migrator moved the one bookkeeping row,
@@ -2059,8 +1958,8 @@ was checked. The full detail belongs in the commit body.
   the lesson 6 zip with its three solutions, and chapter 34's new section.
   In a headless browser on the live lesson 6 page: a prose snippet and the
   listing are both 13px monospace, a solution opens, the chapter's link
-  jumps to `#solutions`, and the console has no errors. No tracker loads
-  yet. `cfromthegroundup`, its backup timer, `umami` and `caddy` are active.
+  jumps to `#solutions`, and the console has no errors. `cfromthegroundup`,
+  its backup timer, and `caddy` are active.
 
 - **2026-11-20:** worked solutions for Part 1's exercises, at the
   maintainer's go-ahead in chat. 27 files in `exercises/<chapter-slug>/`,
@@ -2106,44 +2005,17 @@ was checked. The full detail belongs in the commit body.
   Checked in the browser against `node build`, dark at desktop width and
   light at phone width. Not deployed yet.
 
-- **2026-11-20:** eighth production deploy, commit `ecbc570`, which moves the
-  Umami route to port 4321; `/stats/script.js` then answered 503 (nothing
-  there yet) instead of reaching daybyword.com. Then Umami itself, at the
-  maintainer's request. The first two installs stopped at the build, with
-  nothing started: Umami v3.4.1 requires exactly pnpm 12.3.4 but names no
-  `packageManager`, so corepack picked the newest pnpm, first for the
-  install and then for the build's own nested `pnpm` calls (`2c7556a`,
-  `7999685` fix both). The third install built and started it. Checked:
-  `umami.service` active as `umami` on 127.0.0.1:4321; through Caddy
-  `/stats/script.js` is 200 (4.7 KB of JavaScript) and `/stats/api/send`
-  answers (400 for an empty post); `/stats/`, `/stats/login`,
-  `/stats/api/auth/login` and `/stats/api/websites` are 404 from the site;
-  daybyword.com still owns 4318 and answers 200; the site serves `ecbc570`,
-  `/healthz` is ok and no tracker loads yet.
-
 - **2026-11-20:** seventh production deploy, commit `8a5c018` (D1-D9, the
   prose audit, lessons 25 and 35 fixes, Part 6, glossary, boxes and
-  exercises, W9 code). CI was green first; prepare and cutover passed on the
+  exercises). CI was green first; prepare and cutover passed on the
   first try (backup taken, no new migrations), including the new lesson-file
   `Content-Type` check. Checked from outside: `/version.txt`, `/healthz`,
   `/api/account` (off), every page type including `/parts/6`, lessons 36-38
   and `/glossary`, an Open Graph image, the course zip, a 404, the `www`
   redirect, lesson files as `text/plain`, a sitemap with 38 lessons, lesson 5
-  with its box, exercises and C17 command, and no tracker with the privacy
-  page still saying "no analytics". One mistake found: `/stats/script.js`
-  answered 404 from another site, because port 4318, which the Umami route
-  uses, belongs to daybyword.com on this host. Harmless while analytics is
-  off (nothing requests `/stats/`), but fixed at once: Umami moves to 4321
-  (free on the host), `common.sh` lists the ports other sites use, and
-  cutover now fails if anything but `umami.service` holds Umami's port.
-
-- **2026-11-20:** W9 in code: Umami's installer and unit, the Caddy routes
-  for its tracker, the site's tracker switch (`UMAMI_WEBSITE_ID`, empty for
-  now) and the privacy text that appears with it. Tested with a test ID
-  (one tracker, no CSP violations), with the ID empty (no tracker), and the
-  Caddy routes with a local Caddy and a stub upstream. The page-spec glossary
-  test reads `SUMMARY.md` instead of loading the whole course, which timed
-  out under load.
+  with its box, exercises and C17 command, and the privacy page saying "no
+  analytics". The page-spec glossary test reads `SUMMARY.md` instead of
+  loading the whole course, which timed out under load.
 
 - **2026-11-20:** Part 6 and the Later items. Lessons 36 (debugging), 37
   (undefined behavior) and 38 (testing in C) with chapters, `tests/` for

@@ -26,8 +26,8 @@ stays open for corrections.
   page per lesson, progress tracking with no account needed, search, "Try it
   online" in Compiler Explorer, copy-ready compile commands, downloads,
   light and dark themes, keyboard navigation, and WCAG 2.2 AA checks.
-- Optional GitHub sign-in with synced progress, and self-hosted Umami
-  analytics; both are built and switched off in production.
+- Optional GitHub sign-in with synced progress (built and switched off in
+  production).
 - The mdBook edition stays as a mirror, and every page links to the site.
 
 ### Quality gates

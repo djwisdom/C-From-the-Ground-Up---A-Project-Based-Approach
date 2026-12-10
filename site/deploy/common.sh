@@ -15,8 +15,6 @@ SRV=/srv/www/cfromthegroundup.com
 # taking a new one. Release candidates use a free port in 4400-4499.
 PORT=4317
 CANDIDATE_PORTS=(4400 4499)
-# Umami analytics (site/deploy/umami/), which the Caddy file proxies /stats/ to.
-UMAMI_PORT=4321
 FRAGMENT=cfromthegroundup.com
 SITE=/etc/caddy/sites/$FRAGMENT.caddy
 SERVICE=cfromthegroundup.service
@@ -116,9 +114,4 @@ smoke_public() {
   # Lesson files open as text in the browser (Caddy serves them from disk).
   lesson_type=$(curl -fsS -o /dev/null -w '%{content_type}' --max-time 10 "${resolve[@]}" "$base/lessons/01-hello-world/files/1_hello_world.c") || die 'lesson file download failed through Caddy'
   [[ $lesson_type == 'text/plain; charset=utf-8' ]] || die "lesson file through Caddy has Content-Type $lesson_type"
-  # /stats/ goes to Umami's port: it must be Umami or nothing, never another
-  # site's app (4318 was once taken by mistake).
-  if ss -Hltn "sport = :$UMAMI_PORT" | grep -q .; then
-    systemctl is-active --quiet umami.service || die "port $UMAMI_PORT is in use by something other than umami.service"
-  fi
 }

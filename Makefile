@@ -33,7 +33,7 @@ verify: check-sync check-format check-shell tidy book smoke-all sanitize fuzz si
 # $$CFLAGS and similar on purpose (notes, not errors), so only errors fail.
 # -x follows the `source=` directives, which are relative to this directory.
 SHELLCHECK ?= shellcheck
-DEPLOY_SCRIPTS = site/deploy/*.sh site/deploy/umami/install.sh site/deploy/cfromthegroundup-backup
+DEPLOY_SCRIPTS = site/deploy/*.sh site/deploy/cfromthegroundup-backup
 check-shell:
 	$(SHELLCHECK) -x --severity=warning $(DEPLOY_SCRIPTS)
 	$(SHELLCHECK) -x --severity=error scripts/*.sh
