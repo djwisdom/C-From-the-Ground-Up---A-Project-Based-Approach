@@ -41,7 +41,7 @@ while learning:
   comments are the lesson.
 - **Track your progress.** Mark lessons complete, see how far you are through
   each part, and pick up where you left off. Your progress is saved in your
-  browser, with no account needed.
+  browser on this device. Progress stays local, even when you go offline.
 - **Run code without installing anything.** "Try it online" opens most
   lessons in Compiler Explorer with the right flags, ready to run.
 - **Compile it yourself, on any system.** Every lesson has copy-ready compile
@@ -142,7 +142,7 @@ make -C "Part 5 - Expert Systems & Application Development/31_make_files_for_mul
 ## Working on the project
 
 The website lives in [`site/`](site/) (SvelteKit, Svelte 5, TypeScript,
-Tailwind CSS, PostgreSQL) and reads the lessons and chapters at build time;
+Tailwind CSS) and builds static files for Caddy from the lessons and chapters.
 [`site/README.md`](site/README.md) has the developer quick start. The book is
 built with mdBook:
 
@@ -166,7 +166,7 @@ file parsers (lessons 34 and 35) where Clang has libFuzzer, and type-checks,
 lints, tests and builds the website. If your local GCC is
 versioned, point at it with `make verify GCC=gcc-15`; on macOS, plain `gcc` is
 usually Clang under another name. The website's end-to-end tests run with
-`make site-e2e`.
+`make site-e2e` using Caddy and Playwright Chromium.
 
 You need a C compiler, `make`, Python 3, mdBook 0.5.4, clang-format and
 clang-tidy 23, the ncurses headers, and Node 26.13.1 with pnpm 12.18.0.

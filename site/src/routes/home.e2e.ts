@@ -68,11 +68,33 @@ test('an unknown page is a 404 with a way back', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'All lessons' }).first()).toBeVisible();
 });
 
-test('/healthz reports a healthy app and database', async ({ request }) => {
-	const response = await request.get('/healthz');
-	expect(response.status()).toBe(200);
-	// No REVISION file next to a local build; a release has one.
-	expect(await response.json()).toEqual({ status: 'ok', revision: 'unknown', database: 'ok' });
+test('the static host keeps private and retired paths out of the site', async ({ request }) => {
+	for (const path of [
+		'/account',
+		'/api/account',
+		'/api/account/export',
+		'/api/auth/session',
+		'/api/progress',
+		'/healthz',
+		'/healthz/address',
+		'/.env',
+		'/REVISION',
+		'/package.json'
+	]) {
+		const response = await request.get(path);
+		expect(response.status(), path).toBe(404);
+		expect(response.headers()['cache-control']).toBe('no-store');
+	}
+	const lesson = await request.get('/lessons/31-makefiles/?test=1');
+	expect(lesson.url()).toMatch(/31-makefiles\?test=1$/);
+	expect(lesson.status()).toBe(200);
+	expect(lesson.headers()['x-content-type-options']).toBe('nosniff');
+	expect(lesson.headers()['cache-control']).toContain('must-revalidate');
+	for (const name of ['Makefile', 'helper.h', 'main.c']) {
+		const file = await request.get('/lessons/31-makefiles/files/' + name);
+		expect(file.status()).toBe(200);
+		expect(file.headers()['content-type']).toBe('text/plain; charset=utf-8');
+	}
 });
 
 test('robots.txt and the sitemap list every public page', async ({ request }) => {

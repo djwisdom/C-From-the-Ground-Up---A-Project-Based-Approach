@@ -1,0 +1,14 @@
+#!/bin/bash
+# Serve the production rules locally without TLS, public listeners or system logs.
+set -euo pipefail
+cd "$(dirname "$0")/../site"
+[[ -s build/index.html ]]
+{
+    printf '{\n admin off\n persist_config off\n auto_https off\n}\n'
+    sed -e '/^www\./,/^}/d' \
+        -e 's|^cfromthegroundup.com {|http://127.0.0.1:4173 {\
+ bind 127.0.0.1|' \
+        -e 's|/srv/www/cfromthegroundup.com/current/build|./build|' \
+        -e '/^[[:space:]]*log {$/,$d' ../deploy/Caddyfile
+    echo '}'
+} | caddy run --config - --adapter caddyfile

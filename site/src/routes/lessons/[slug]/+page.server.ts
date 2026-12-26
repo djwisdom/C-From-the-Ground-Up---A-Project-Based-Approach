@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { contentAvailable, getCourse, getLesson } from '#lib/server/content/index.js';
+import { getCourse, getLesson } from '#lib/server/content/index.js';
 import { excerpt } from '#lib/text.js';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
@@ -9,9 +9,6 @@ export const entries: EntryGenerator = async () => {
 };
 
 export const load: PageServerLoad = async ({ params }) => {
-	// Lesson pages are prerendered. At runtime the server has no repository to
-	// read, so an unknown slug that reaches it is simply not found.
-	if (!contentAvailable()) error(404, 'Not found');
 	const lesson = await getLesson(params.slug);
 	if (!lesson) error(404, 'Not found');
 	const course = await getCourse();

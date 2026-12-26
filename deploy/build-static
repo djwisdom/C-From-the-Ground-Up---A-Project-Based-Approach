@@ -1,0 +1,18 @@
+#!/bin/bash
+# Run in an isolated archive of the repository, as the unprivileged builder.
+set -euo pipefail
+[[ $# == 2 && $1 =~ ^[0-9a-f]{40}$ && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 64
+revision=$1
+release=$2
+cd site
+[[ $(node --version) == v26.13.1 && $(pnpm --version) == 12.18.0 ]]
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run build
+[[ -s build/index.html && -s build/404.html && -s build/search-index.json ]]
+[[ -s build/downloads/c-from-the-ground-up.zip && -s build/lessons/01-hello-world.html ]]
+[[ -z $(find build ! -type f ! -type d -print -quit) ]]
+mkdir "$release"
+mv build "$release/build"
+printf '%s\n' "$revision" > "$release/REVISION"
+cp "$release/REVISION" "$release/build/version.txt"

@@ -16,7 +16,7 @@
 #   make tidy               clang-tidy with .clang-tidy (static analysis)
 #   make analyze GCC=gcc-15 GCC's static analyzer (-fanalyzer)
 #   make site-verify        website gate: pnpm install, check, lint, test, build
-#   make site-e2e           website Playwright tests (needs the site database)
+#   make site-e2e           website Playwright tests (uses Caddy)
 
 CC ?= cc
 PYTHON ?= python3
@@ -28,12 +28,11 @@ help:
 
 verify: check-sync check-format check-shell tidy book smoke-all sanitize fuzz site-verify
 
-# shellcheck over the shell scripts. The deploy scripts run as root on the
-# production host, so warnings fail there too; the check scripts split
+# shellcheck over the shell scripts. Fail deploy scripts on warnings; the check scripts split
 # $$CFLAGS and similar on purpose (notes, not errors), so only errors fail.
 # -x follows the `source=` directives, which are relative to this directory.
 SHELLCHECK ?= shellcheck
-DEPLOY_SCRIPTS = site/deploy/*.sh site/deploy/cfromthegroundup-backup
+DEPLOY_SCRIPTS = deploy/build-static deploy/preview
 check-shell:
 	$(SHELLCHECK) -x --severity=warning $(DEPLOY_SCRIPTS)
 	$(SHELLCHECK) -x --severity=error scripts/*.sh
@@ -135,7 +134,7 @@ fuzz-linux:
 site-verify:
 	cd site && pnpm install --frozen-lockfile && pnpm run check && pnpm run lint && pnpm test && pnpm run build
 
-# Needs a PostgreSQL 18 database in site/.env (see site/.env.example).
+# Test the production routing rules with a loopback Caddy instance.
 site-e2e:
 	cd site && pnpm run test:e2e
 

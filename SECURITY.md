@@ -1,7 +1,7 @@
 # Security
 
-This covers [cfromthegroundup.com](https://cfromthegroundup.com) (the website
-and its optional accounts) and this repository's build and deploy scripts.
+This covers [cfromthegroundup.com](https://cfromthegroundup.com)
+(the static course website) and this repository's build and deploy scripts.
 
 The lessons are teaching programs that run on your own computer. A lesson that
 crashes, leaks memory or reads past a buffer is a bug in the lesson: report it

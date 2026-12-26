@@ -42,7 +42,7 @@
 		<p>
 			There are no ads, no analytics and no trackers. Accounts are optional: without one, your
 			browser remembers your progress, theme and preferred operating system tab on this device only.
-			The <a href="/privacy">privacy policy</a> says exactly what is recorded and what an account stores.
+			The <a href="/privacy">privacy policy</a> says exactly what is recorded.
 		</p>
 
 		<h2 id="help">Help and contributing</h2>

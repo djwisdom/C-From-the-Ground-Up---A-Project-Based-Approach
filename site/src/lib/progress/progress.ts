@@ -1,8 +1,4 @@
 // Learner progress: which lessons are complete and which was viewed last.
-//
-// The data is a small immutable snapshot. A ProgressBackend stores it: today
-// the browser's localStorage (localStorageBackend below); in milestone W6 an
-// account in the database can implement the same interface.
 
 export interface ProgressSnapshot {
 	version: 1;
@@ -16,8 +12,6 @@ export interface ProgressBackend {
 	write(snapshot: ProgressSnapshot): void;
 	/** Call `listener` when the stored progress changes elsewhere (another tab). */
 	subscribe?(listener: (snapshot: ProgressSnapshot) => void): () => void;
-	/** Stop: no more writes to storage or the network (the store calls it when it switches backends). */
-	close?(): void;
 }
 
 export const EMPTY_PROGRESS: ProgressSnapshot = Object.freeze({
@@ -109,20 +103,20 @@ export const STORAGE_KEY = 'cftgu-progress';
 
 /** Progress in the browser's localStorage, synced across tabs. */
 export function localStorageBackend(
-	storage: Storage,
+	storage: Storage | null,
 	target: Window | null = null
 ): ProgressBackend {
 	return {
 		read() {
 			try {
-				return parseSnapshot(storage.getItem(STORAGE_KEY));
+				return parseSnapshot(storage?.getItem(STORAGE_KEY) ?? null);
 			} catch {
 				return EMPTY_PROGRESS;
 			}
 		},
 		write(snapshot) {
 			try {
-				storage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+				storage?.setItem(STORAGE_KEY, JSON.stringify(snapshot));
 			} catch {
 				// Full or blocked storage: progress lasts until the tab closes.
 			}

@@ -9,7 +9,7 @@ name: audit
 # every dependency).
 #
 # Every dependency is checked, not only --prod: the site lists all of them as
-# devDependencies because adapter-node bundles them into the server, so --prod
+# devDependencies for the static build, so --prod
 # would check nothing.
 on:
   schedule:

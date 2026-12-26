@@ -27,20 +27,19 @@ security fix in the site's dependencies. Anything bigger is a new product
 decision and needs the maintainer (see below). BUILD.md's **Now** lists what
 was left unbuilt and the optional maintainer steps.
 
-A review on 2026-11-30 left a list of such corrections, plus hardening of
-the site and its deploy scripts: **BUILD.md, Phase R**. It is the open work,
-and its "How to work this phase" section says how to take an item.
+Phase R and Phase W in BUILD.md record earlier work. The December 2026
+static hosting decision supersedes their deployment and account instructions.
 
 The site, **https://cfromthegroundup.com**, is the main way to take the
 course. Its stack is SvelteKit 3, Svelte 5, TypeScript, Tailwind CSS 4,
-PostgreSQL 18 with Drizzle, adapter-node and Caddy.
+adapter-static and Caddy. Node and pnpm are build tools only.
 
 - How it was built, its architecture and milestones (W0-W9) are in
   **[BUILD.md](BUILD.md), "Phase W"**.
 - The site lives in `site/` (see **The website** below). It reads lesson
   content from `Part */` and `src/chapters/` at build time and never keeps its
   own copy, so a fixed lesson reaches the site on the next deploy.
-- SvelteKit 3, Svelte 5, Tailwind 4, Drizzle and Better Auth change quickly
+- SvelteKit 3, Svelte 5, Tailwind 4 and Caddy change quickly
   and differ a lot from older tutorials. Look up current documentation
   (Context7 or the official docs) before writing framework code, rather than
   relying on memory.
@@ -74,10 +73,10 @@ BUILD.md's **How to work this file** section is the full procedure. In short:
    - a lesson: compile it with the smoke-check flags and run it, with valid
      input, garbage and EOF if it reads input
    - a chapter: `make sync`, then read the page in `make serve` or on the site
-   - the site: open the page in a browser against `node build`, in both themes
+   - the site: open the page in a browser against `bash deploy/preview`, in both themes
      and at phone width when the layout changes
    - a deploy: the live URL, with the checks under "Checks" in
-     `site/deploy/README.md`
+     `deploy/README.md`
    When you fix a bug, first add a check that fails without the fix (the smoke
    check's regressions were each shown to fail against the old lesson). Then
    run `make verify`.
@@ -214,7 +213,7 @@ make format              # apply .clang-format to the lessons, exercises/, tests
 make tidy                # clang-tidy over the lessons and exercises/ (fails on any finding)
 make analyze GCC=gcc-16  # GCC -fanalyzer over the lessons and exercises/ (needs real GCC)
 make site-verify         # website only: pnpm install --frozen-lockfile, check, lint, test, build
-make site-e2e            # website Playwright tests (start the database first)
+make site-e2e            # website Playwright tests (requires Caddy and Chromium)
 make verify GCC=gcc-15   # point at a real GCC (on macOS, `gcc` is Clang)
 make smoke CC=clang      # one compiler only
 make smoke-linux         # smoke check under glibc in Docker (GCC and Clang)
@@ -328,8 +327,7 @@ shellcheck, clang-format and clang-tidy 23 (`pipx install clang-format==23.1.5` 
 ncurses headers (`libncurses-dev` on Debian/Ubuntu), `make`, Python 3.8+,
 mdBook **0.5.4**, and Node **26.13.1** with pnpm **12.18.0** for `site-verify`
 (on the server, run commands through the `node-26` wrapper, for example
-`node-26 make verify`). The site's e2e tests also need a PostgreSQL 18
-database (on the server, `cfromthegroundup_test`; see `site/deploy/README.md`)
+`node-26 make verify`). The site's e2e tests also need Caddy 2
 and a Playwright Chromium (`pnpm exec playwright install chromium` in `site/`).
 CI pins mdBook in both workflows. Bump the pin deliberately, in both files, after
 `make verify` passes locally with the new version.
@@ -344,54 +342,37 @@ site/package.json                  scripts, engines (Node 26.13.1), packageManag
 site/.node-version                 26.13.1 (production, CI and builds)
 site/pnpm-workspace.yaml           pnpm settings: saveExact, engineStrict, allowBuilds
 site/vite.config.ts                ALL SvelteKit config: the sveltekit({...}) plugin call (incl. the CSP), plus Vitest projects
-site/src/env.ts                    environment variables (defineEnvVars), validated at build and start
 site/src/app.css                   Tailwind 4 entry: @import "tailwindcss", @plugin typography, @theme tokens
 site/src/app.html                  page shell
-site/src/routes/                   pages and endpoints (+page.svelte, +server.ts, ...); all prerendered except /healthz
+site/src/routes/                   pages and endpoints (+page.svelte, +server.ts, ...); all prerendered
 site/src/routes/lessons/[slug]/    lesson page; files/[name] serves each lesson file as a download
 site/src/routes/*.e2e.ts           Playwright tests, including a11y.e2e.ts (axe-core, WCAG 2.2 AA, both themes)
 site/src/lib/components/           Svelte components (CodeBlock, RunPanel, CourseSidebar, ...)
 site/src/lib/site.ts               site-wide constants (name, URLs)
-site/src/lib/progress/             learner progress: snapshot logic, ProgressBackend (browser), account-backend.ts (synced), api.ts
-site/src/lib/account/              account.svelte.ts: the browser's account state, sign-in/out and delete (fetch, no auth client)
+site/src/lib/progress/             learner progress: snapshot logic, browser storage and cross-tab updates
 site/src/lib/search.ts             search index options shared by /search-index.json and SearchDialog.svelte
 site/src/lib/compiler-explorer.ts  "Try it online" (Compiler Explorer client state and shortener call)
 site/src/routes/downloads/         prerendered zip downloads (per lesson and the whole course)
 site/src/routes/og/                prerendered Open Graph images (/og/site.png, /og/<slug>.png; renderer in lib/server/og.ts)
-site/src/routes/healthz/+server.ts health probe: 200 when the database answers `select 1` (at most one query per 2 s), else 503
-site/src/routes/healthz/address/   the client address the app sees (getClientAddress); cutover checks it through Caddy
-site/src/routes/api/               dynamic JSON endpoints: account (state, export, delete) and progress
-site/src/routes/account/, privacy/ account page (prerendered shell, fills in from /api/account) and privacy policy
-site/src/hooks.server.ts           Better Auth under /api/auth/, session lookup, rate limits for /api/ (reads and writes; IPv6 by /64), accounts config checked in `init`
 site/src/lib/                      shared code, imported as #lib/...
 site/src/lib/server/               server-only code (never shipped to the browser)
-site/src/lib/server/db/            Drizzle: schema.ts (tables, schema `app`) and index.ts (getDb(), lazy `pg` pool)
-site/src/lib/server/auth*.ts       Better Auth: auth-options.ts (shared with e2e), auth.ts (getAuth(), getSessionUser())
-site/src/lib/server/progress*.ts   progress in the database (applyOps, mergeProgress) and request validation (valibot)
 site/src/lib/server/content/       build-time content loader: SUMMARY.md + chapters + lesson files -> Lesson objects
 site/src/lib/server/content/metadata.ts  per-lesson link flags, platform, example args; generates compile commands
 site/src/lib/content/types.ts      Course / Lesson / Segment types shared with pages and components
-site/drizzle/                      generated migrations (committed)
-site/scripts/migrate.ts            the migrator; build-migrator.ts bundles it into build/migrate/migrate.js
-site/e2e/accounts.ts               e2e account settings and signIn() (Better Auth test helpers, no GitHub)
-site/.env.example                  copy to site/.env (git-ignored) for local development
-site/playwright.config.ts          e2e tests run against `node build` (after the migrator), not the dev server
-site/deploy/                       production: Caddy site, systemd unit, provision/prepare/cutover (fix forward, candidate check), runbook
+site/playwright.config.ts          tests against the built site under local Caddy
+deploy/                            Caddyfile, preview, isolated build-static entry point and runbook
 ```
 
 Commands (run in `site/`):
 
 ```sh
 pnpm run dev                # dev server
-pnpm run build              # production build into build/, plus build/migrate/migrate.js
-pnpm run start              # node build, loading .env if present
+pnpm run build              # static build into build/
 pnpm run check              # svelte-check
 pnpm run lint               # prettier --check + eslint
 pnpm run format             # prettier --write
 pnpm test                   # vitest: *.spec.ts (node) and *.svelte.spec.ts (browser)
-pnpm run test:e2e           # playwright: *.e2e.ts against node build on :4173 (needs the database)
-pnpm run db:generate        # migration from schema.ts into drizzle/
-pnpm run db:migrate         # apply drizzle/ with scripts/migrate.ts (what production runs)
+pnpm run test:e2e           # playwright: *.e2e.ts against local Caddy on :4173
 ```
 
 Conventions:
@@ -399,9 +380,7 @@ Conventions:
 - **SvelteKit 3, not 2.** There is no `svelte.config.js`; options go
   directly in `sveltekit({...})` in `vite.config.ts`, not under `kit`. The
   `$lib` alias is gone: import `#lib/...` **with the file extension**, for
-  example `import { getDb } from '#lib/server/db/index.js'` (`.js` resolves to
-  the `.ts` file). Environment variables are declared in `src/env.ts` and
-  imported from `$app/env/private` or `$app/env/public`, not `$env/*`.
+  example `import { getCourse } from '#lib/server/content/index.js'`.
 - **Svelte 5 runes only:** `$props`, `$state`, `$derived`, `$effect` and
   snippets (`{@render ...}`). No `export let`, no `$:` and no legacy stores.
   Runes mode is forced for project files in `vite.config.ts`.
@@ -418,19 +397,8 @@ Conventions:
   `progress.ready`. Inside an `$effect`, wrap progress writes in `untrack`.
   Tests that press keys right after loading must wait for
   `html[data-hydrated]`.
-- **Accounts are optional** (GitHub sign-in through Better Auth, W6). They are
-  on only when all four `BETTER_AUTH_*` / `GITHUB_*` variables are set; a
-  partial set stops the server at startup (the `init` hook in
-  `hooks.server.ts`; `startup.e2e.ts` checks it). Every page must work signed out. Pages are
-  prerendered, so account state comes from `GET /api/account` after load
-  (`account.status`). For a signed-in learner `accountBackend` makes the
-  database the record and localStorage a cache; see its header comment for
-  how browser progress is merged at sign-in. API endpoints live under
-  `/api/`, set `prerender = false`, use `requireUser()` / `readBody()` from
-  `#lib/server/api.js`, and validate bodies with valibot in server-only
-  modules (keep validators out of the browser bundle). `pnpm run start` needs
-  `ORIGIN`, as production sets it: without it adapter-node assumes https and
-  Better Auth does not recognise its own URLs.
+- **Local progress only.** Keep the version 1 `cftgu-progress` snapshot,
+  `theme` and `run-panel-os` keys. Preserve offline changes on loaded pages.
 - **Content Security Policy** lives in `csp` in `vite.config.ts`
   (`csp.e2e.ts` fails on violations). A new third-party origin the browser
   talks to needs a directive there; an inline `<script>` in `app.html` is
@@ -438,21 +406,6 @@ Conventions:
 - **Accessibility is tested.** `a11y.e2e.ts` fails on any axe-core WCAG 2.2 AA
   violation. Keep text at AA contrast (do not dim text with `opacity`), give
   every scrollable `pre` `tabindex="0"`, and keep focus rings visible.
-- **Drizzle:** tables go in `src/lib/server/db/schema.ts`, in `pgSchema('app')`
-  (production's web role may only use schema `app`). Change the schema, run
-  `pnpm run db:generate`, review and commit the SQL under `drizzle/`. Do not use
-  `drizzle-kit push` or `drizzle-kit migrate`; `pnpm run db:migrate` and
-  production both use `scripts/migrate.ts`, which keeps its bookkeeping in
-  `drizzle.__drizzle_migrations` (the host contract; it was in schema `app`
-  until November 2026). Migrations are forward-only and run while the previous release
-  is still live, so a migration must not break it: add first, drop or rename a
-  release later. The driver is `pg` (node-postgres) with
-  `drizzle-orm/node-postgres`; postgres.js and other drivers are not allowed
-  on the host. Get the client through `getDb()`, which creates the pool lazily
-  so builds never need a database. `db.execute()` returns a `pg` result
-  (`.rows`), not an array.
-- **Database holds learner state only.** Course content comes from the lesson
-  and chapter files at build time; never copy it into `site/`.
 - **Content loader:** pages get content through `getCourse()` / `getLesson()`
   from `#lib/server/content/index.js`, only in prerendered routes (the
   production server has no repository to read). A chapter body arrives as
@@ -466,30 +419,14 @@ Conventions:
   `pnpm run lint` must pass.
 - **Tests:** unit tests sit next to the code as `*.spec.ts`; component tests are
   `*.svelte.spec.ts` (Vitest browser mode, Chromium); e2e tests are `*.e2e.ts`.
-  The e2e server runs with accounts on and test-only settings; sign a browser
-  context in with `createLearner()` and `signIn()` from `e2e/accounts.ts`.
-  Keep logic in plain modules (like `src/lib/server/health.ts`) so it can be unit
-  tested without a server or database.
-- **Secrets:** `site/.env` is git-ignored; only `site/.env.example` is
-  committed. Production configuration lives on the server
-  (`/etc/web-apps/cfromthegroundup/*.env`, see the runbook).
-- **Deploying:** production is `ubuntu-vm`, shared with other sites.
-  Follow `site/deploy/README.md` exactly (prepare as `sawyer`, then cutover as
-  root under `with-deploy-lock`). Deploy only when the maintainer asks, and
-  never edit another site's files or the shared Caddyfile. Never change SSH,
-  firewall or DNS settings on the host. There is no rollback: if a deploy
-  breaks the site, fix the cause and deploy again (see the runbook).
-- **Changing the deploy scripts:** they run as root on the server and cannot
-  run on a Mac, so `make check-shell` is their only automatic check. Test a
-  change in a Linux container (`docker run --rm -i ubuntu:24.04 bash -s`)
-  against the real tool, with stubs only for what the container lacks, and
-  say in BUILD.md what was and was not run. A secret (password, database
-  URL, `APP_SECRET`) goes to a command through its environment or stdin,
-  never as an argument, where `ps` shows it to every user on the host. Files
-  that hold credentials or learner data are `root:root 0600`. The host's
-  rules are `docs/web-platform.md` in the maintainer's `ubuntu-vm-backup`
-  repository (`gh api repos/dunamismax/ubuntu-vm-backup/contents/docs/web-platform.md`);
-  read it before changing the flow, and it wins where it differs.
+  Keep browser coverage of real Caddy responses, hash CSP, accessibility,
+  mobile layouts and offline progress. Preserve true 404 responses.
+- **Deploying:** follow `deploy/README.md` and the host web-platform contract.
+  Production is shared. Deploy only on request, build as web-build, and
+  activate under with-deploy-lock. Never change another site, the shared
+  Caddyfile, SSH, DNS or firewall rules. Fix forward. No secrets are needed.
+  Test the release from a clean archive, keep shellcheck passing and record
+  checks and any untested host steps in BUILD.md.
 
 ## Lesson conventions
 
@@ -647,9 +584,6 @@ Mistakes that have cost real time here:
   curl then fails writing (error 23), and the pipeline fails although the page
   was fine. This rolled back the `46208f2` deploy. Fetch the page in full,
   then match.
-- **A loopback port that looks free on a Mac is not free on the server.**
-  Always check `ss -ltn` and `/etc/caddy/sites` on the server before choosing a
-  port, and record it in `common.sh`.
 - **`.gitignore` drops fixtures with build-output names.** It excludes `*.map`,
   `*.out`, `*.d`, `*.o`, `*.exe` and more, so `git add` silently leaves out a
   test file with such a name. The world-map fuzz seeds were first named

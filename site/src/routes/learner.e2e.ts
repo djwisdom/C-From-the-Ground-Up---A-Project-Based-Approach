@@ -168,3 +168,42 @@ test('zip downloads hold the lesson files and the exercise solutions', async ({ 
 		strFromU8(all['c-from-the-ground-up/Part 1 - The Beginner Path_ Core Concepts/1_hello_world.c'])
 	).toContain('Hello, World!');
 });
+
+test('existing progress and offline changes survive on a phone without an API', async ({
+	page,
+	context
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	const requests: string[] = [];
+	context.on('request', (request) => {
+		if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url());
+	});
+	await open(page, '/');
+	await page.evaluate(() => {
+		localStorage.setItem(
+			'cftgu-progress',
+			JSON.stringify({
+				version: 1,
+				completed: { '01-hello-world': '2026-10-20T00:00:00Z' },
+				lastViewed: null
+			})
+		);
+	});
+	await open(page, '/lessons/01-hello-world');
+	await expect(page.getByRole('button', { name: 'Mark as not complete' })).toBeVisible();
+	const other = await context.newPage();
+	await open(other, '/lessons');
+	await open(page, '/lessons/06-loops#solutions');
+	await expect(page.locator('#solutions')).toBeInViewport();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Mark complete' }).click();
+	await expect(other.getByRole('progressbar', { name: 'Your progress' })).toHaveAttribute(
+		'aria-valuenow',
+		'2'
+	);
+	await context.setOffline(false);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Mark as not complete' })).toBeVisible();
+	expect(requests).toEqual([]);
+});

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { contentAvailable, getCourse } from '#lib/server/content/index.js';
+import { getCourse } from '#lib/server/content/index.js';
 import { excerpt } from '#lib/text.js';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
@@ -9,7 +9,6 @@ export const entries: EntryGenerator = async () => {
 };
 
 export const load: PageServerLoad = async ({ params }) => {
-	if (!contentAvailable()) error(404, 'Not found');
 	const course = await getCourse();
 	const part = course.parts.find((candidate) => String(candidate.number) === params.number);
 	if (!part) error(404, 'Not found');

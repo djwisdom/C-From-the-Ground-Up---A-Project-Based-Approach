@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { contentAvailable, getCourse } from '#lib/server/content/index.js';
+import { getCourse } from '#lib/server/content/index.js';
 import { renderOgImage, type OgCard } from '#lib/server/og.js';
 import { SITE_DESCRIPTION } from '#lib/site.js';
 import { excerpt } from '#lib/text.js';
@@ -34,7 +34,6 @@ async function cardFor(name: string): Promise<OgCard | null> {
 }
 
 export const GET: RequestHandler = async ({ params }) => {
-	if (!contentAvailable()) error(404, 'Not found');
 	const card = await cardFor(params.name);
 	if (!card) error(404, 'Not found');
 	return new Response(new Uint8Array(await renderOgImage(card)), {

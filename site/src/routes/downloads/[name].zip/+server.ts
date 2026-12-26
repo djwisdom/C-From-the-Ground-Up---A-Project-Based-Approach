@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { error } from '@sveltejs/kit';
-import { contentAvailable, getCourse } from '#lib/server/content/index.js';
+import { getCourse } from '#lib/server/content/index.js';
 import { courseRoot } from '#lib/server/content/paths.js';
 import { zipFiles } from '#lib/server/content/zip.js';
 import type { EntryGenerator, RequestHandler } from './$types';
@@ -42,7 +42,6 @@ async function courseFiles(): Promise<Record<string, string>> {
 }
 
 export const GET: RequestHandler = async ({ params }) => {
-	if (!contentAvailable()) error(404, 'Not found');
 	let files: Record<string, string>;
 	if (params.name === COURSE) {
 		files = await courseFiles();

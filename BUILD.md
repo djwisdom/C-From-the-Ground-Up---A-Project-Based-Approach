@@ -9,25 +9,23 @@ Read [AGENTS.md](AGENTS.md) for conventions and the verification workflow.
 **The course is complete.** [v2.0.0](https://github.com/dunamismax/c-from-the-ground-up/releases/tag/v2.0.0),
 released 2026-11-22, is the final release: 38 lessons in six parts, the
 book mirror and https://cfromthegroundup.com. No new lessons or features are
-planned. A review of the whole repository on 2026-11-30 found bugs and
-hardening work, and the maintainer asked for all of it to be planned here:
-that is [Phase R](#phase-r-review-follow-up-opened-2026-11-30), the open
-work.
+planned. On 2026-12-26 the maintainer permanently retired accounts and
+server sync. Use the [static release runbook](deploy/README.md). Earlier
+Phase W and Phase R deployment, database and OAuth instructions below are
+historical records and must not be used to provision or deploy the site.
 
 | | |
 | --- | --- |
-| **Status** | Complete at v2.0.0 (see the 2026-11-22 entry in the Decision log), with Phase R (review follow-up) done in code: R1 is done and applied on the server (R1.7 waits for a decision), and R2-R7 are done and deployed. Phase W's milestones W1-W7 are done. |
-| **Next step** | Nothing is planned. Phase R's only open item is R1.7, which waits for the maintainer (step 6 under [Needs the maintainer](#needs-the-maintainer)). Everything else is live. |
-| **In progress** | Nothing. |
-| **Optional maintainer steps** | None of these blocks anything; the site works fully without them. (1) Accounts: the GitHub OAuth app and `accounts.env` (W0); the steps are under "Accounts" in [`site/deploy/README.md`](site/deploy/README.md). R1 and R2 are done and deployed; R1.7 (step 6 below) is still open. (2) A manual screen-reader pass (W7). (3) The steps under [Needs the maintainer](#needs-the-maintainer) in Phase R; the one that gates accounts is step 6 (the privacy page against the off-site backup's retention, R1.7). |
-| **Live** | https://cfromthegroundup.com serves `fa199a6`, deployed 2026-11-30 at the maintainer's request: all of Phase R (R2-R7), Part 2's worked solutions being the newest. The earlier Phase R deploy's first attempt, `be5afb0`, stopped safely at the candidate check and was fixed forward in `08f939b` (Done log). Node 26.13.1, pnpm-built, `pg` driver. The backup script and unit are `8b6bec3`'s (root-only archives, 28-day retention). Accounts are off. |
-| **`main`** | v2.0.0 plus Phase R: R1 (deploy scripts), R2 (site server hardening), R3 (interface corrections), R4 (lesson corrections), R5 (checks and CI), R6 (documentation) and R7 (curriculum, including the worked solutions for chapters 10-15), all live since `fa199a6`. `make verify GCC=gcc-16` green. |
-| **Last updated** | 2026-11-30 |
+| **Status** | The course is complete. Caddy serves the adapter-static output. Progress stays in the learner's browser. |
+| **Next step** | Verify the reviewed release with the shared candidate and live checks during host cutover. |
+| **In progress** | Nothing in this checkout. |
+| **Optional maintainer steps** | Manual screen-reader pass (W7). |
+| **Live** | Check https://cfromthegroundup.com/version.txt against the host's activated release. |
+| **Last updated** | 2026-12-26 |
 
 ### After 2.0
 
-Phase R is the planned work. What else was not built is kept below, unticked,
-as a record; it is not planned.
+The following ideas remain unplanned.
 
 - **Exercise solutions for Parts 3-6** (chapters 16-38). Parts 1 and 2 have
   worked solutions (Part 2's were R7.3); the later chapters keep their
@@ -43,20 +41,20 @@ as a record; it is not planned.
 
 | Milestone | Status |
 | --- | --- |
-| [R1. Production secrets and data retention](#r1-production-secrets-and-data-retention-sitedeploy) | Done and applied on the server; R1.7 needs a decision |
+| [R1. Production secrets and data retention](#r1-production-secrets-and-data-retention-sitedeploy) | Done. R1.7 resolved by removing accounts. |
 | [R2. Site server hardening](#r2-site-server-hardening-sitesrc-mostly-the-accounts-paths) | Done; deployed 2026-11-30 |
 | [R3. Site interface corrections](#r3-site-interface-corrections) | Done; deployed 2026-11-30 |
 | [R4. Lesson corrections](#r4-lesson-corrections) | Done |
 | [R5. Checks and CI](#r5-checks-and-ci) | Done |
 | [R6. Documentation](#r6-documentation) | Done |
 | [R7. Curriculum improvements](#r7-curriculum-improvements-no-new-lessons) | Done; deployed 2026-11-30 |
-| [W0. Inputs from the maintainer](#w0-inputs-from-the-maintainer-agents-ask-do-not-block-on-these) | Done, except the optional OAuth app |
+| [W0. Inputs from the maintainer](#w0-inputs-from-the-maintainer-agents-ask-do-not-block-on-these) | Done. OAuth retired. |
 | [W1. Scaffold the app](#w1-scaffold-the-app) | Done |
 | [W2. Course content pipeline](#w2-course-content-pipeline) | Done |
 | [W3. Design system and core pages](#w3-design-system-and-core-pages) | Done |
 | [W4. Learner experience](#w4-learner-experience-no-accounts-yet) | Done |
 | [W5. Production deployment](#w5-production-deployment) | Done |
-| [W6. Accounts and synced progress](#w6-accounts-and-synced-progress-built-with-d7s-default) | Done in code; off in production (no OAuth app) |
+| [W6. Accounts and synced progress](#w6-accounts-and-synced-progress-built-with-d7s-default) | Retired 2026-12-26 |
 | [W7. Launch](#w7-launch-and-make-the-site-the-front-door) | Done; the manual screen-reader pass was not run |
 | [W8+. Beyond parity](#w8-beyond-parity-triage-into-milestones-when-w7-is-done) | Not planned |
 
@@ -156,10 +154,7 @@ None of these blocks the code work.
 5. **Say whether outside pull requests are welcome** (R6.4). The default
    written into `CONTRIBUTING.md` is: issues for anything, small pull
    requests for corrections.
-6. **Privacy page or off-site retention (R1.7).** The host's off-site
-   backup keeps database snapshots for up to 24 months; `/privacy` promises
-   30 days, on the server only. Say which of the two should change, before
-   accounts are switched on.
+6. **Privacy page (R1.7).** Resolved by the decision to retire accounts.
 7. **The other sites' archives.** `bin/site-backup` in `ubuntu-vm-backup`
    makes the same kind of archive (database dump plus `credentials.tar.gz`)
    `root:sawyer 0640` for the other sites it serves, with `0600` only for
@@ -170,8 +165,7 @@ None of these blocks the code work.
 
 #### R1. Production secrets and data retention (`site/deploy/`)
 
-**Status:** done and applied on the server on 2026-11-30, except R1.7, which
-waits for a decision.
+**Status:** R1.1–6 applied on 2026-11-30. R1.7 resolved on 2026-12-26.
 None of the deploy scripts can run on a Mac, so each change was tested in an
 Ubuntu container with the real `find`, `runuser`, `ps`, `systemd-analyze`,
 PostgreSQL and bcryptjs; the tests are described per item and in the Done
@@ -238,22 +232,11 @@ were read; three items changed because of them (R1.1, R1.5 and the new R1.7).
       CI's `mdbook` job) runs shellcheck on the deploy scripts at severity
       `warning` and on `scripts/*.sh` at severity `error`. It failed on the
       old `provision.sh` and passes now (shellcheck 0.11.0).
-- [ ] **R1.7 The privacy page does not match the host's off-site backup.**
-      Found 2026-11-30 while reading the host's `docs/BACKUPS.md`: its daily
-      job puts a dump of every database, this one included, into a restic
-      repository in a Backblaze B2 bucket and keeps 30 daily, 12 weekly and
-      24 monthly snapshots. `/privacy` says backups are "on the same server"
-      and "kept for 30 days", and that a deleted account is gone from them
-      "within 30 days". True of the site's own archives (now 28 days, so
-      "kept for 30 days" wants rewording too); not true of the off-site
-      copy, where a deleted learner's rows would stay for up to two years.
-      No learner data exists while accounts are off. This needs the
-      maintainer (step 6 under "Needs the maintainer"): either the privacy
-      page says what the host does, or the host's retention for this
-      database changes. Default, if the maintainer only says "fix the
-      page": describe the encrypted off-site copy and its two-year
-      retention in "Where it is kept" and "Getting or deleting your data".
-      Do it before accounts are switched on.
+- [x] **R1.7 Correct the privacy page.** The former 30-day removal promise
+      did not cover every historical backup. Retiring accounts removed the
+      reason for that promise. The page now describes browser-only progress,
+      server access logs and the optional request to Compiler Explorer. It
+      makes no claim that past backups have been erased.
 - **Done when:** no archive or dump holding credentials or learner data is
   readable by anyone but root, every copy of the database is gone when the
   privacy page says it is, and shellcheck gates the deploy scripts.
@@ -1575,6 +1558,13 @@ pick them up.
 
 ## Decision log
 
+- **2026-12-26 — D11.** Permanently retire accounts, authentication and
+  server sync. This supersedes D7 and the runtime parts of W5 and W6.
+  Preserve browser storage keys, all lessons, the book and downloads.
+  The build reads course sources once. Caddy serves static files directly.
+  The shared host operator manages release activation and retirement of
+  former services and databases independently of the repository build.
+
 - **2026-11-30: choices made while doing R6.**
   - **`cc` is the compiler's name in every lesson** (R6.3), as it already
     was in the chapters, the site and the setup guide. On macOS `gcc` is
@@ -1785,6 +1775,19 @@ pick them up.
 Newest first. One short entry per piece of work: what changed, why, and how it
 was checked. The full detail belongs in the commit body.
 
+- **2026-12-26:** Converted to adapter-static and removed server-only
+  dependencies, routes, credentials templates and deploy scripts. Updated
+  privacy and release checks. A clean archive build matched all 256 public
+  files through local Caddy, including 51 HTML documents (the error page
+  included), 39 ZIPs, 42 lesson sources and 39 Open Graph images. Checked
+  actual 404 status and log redaction with synthetic URL and header data.
+  All 72 Playwright checks passed, including existing browser progress,
+  offline edits, two tabs, phone layouts, search, CSP and both themes.
+  `make verify GCC=gcc-16` passed with 61 unit tests, 144 sanitizer runs
+  (MemorySanitizer requires Linux), 20,000 fuzz inputs and 1,461 internal
+  book links. Updated cross-spawn in the lockfile. The high-severity audit
+  passed with three moderate findings and one low finding remaining.
+  Host activation and recovery checks belong to the separate host rollout.
 - **2026-11-30:** Deployed `fa199a6` (R7.3) at the maintainer's request.
   `prepare.sh` passed (unit, e2e and build checks), and the cutover ran all
   eight steps with no migration to apply and the Caddy fragment unchanged.

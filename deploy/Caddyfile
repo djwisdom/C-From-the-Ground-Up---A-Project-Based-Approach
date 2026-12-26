@@ -1,0 +1,62 @@
+www.cfromthegroundup.com {
+	redir https://cfromthegroundup.com{uri} permanent
+}
+
+cfromthegroundup.com {
+	root * /srv/www/cfromthegroundup.com/current/build
+	encode zstd gzip
+
+	# SvelteKit adds the per-page script hashes via CSP meta tags.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+	header -Server
+
+	@immutable path /_app/immutable/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	header /version.txt Cache-Control "no-cache"
+	@fresh not path /_app/immutable/* /version.txt
+	header @fresh Cache-Control "public, max-age=0, must-revalidate"
+
+	@source {
+		path_regexp ^/lessons/[^/]+/files/[^/]+$
+		file
+	}
+	header @source Content-Type "text/plain; charset=utf-8"
+
+	# Directories also contain lesson files and SvelteKit's __data.json.
+	# Serve the page itself before considering the directory.
+	@slash path_regexp slash ^(/(?:lessons(?:/[a-z0-9-]+)?|parts/[0-9]+|setup|glossary|about|privacy))/$
+	redir @slash {re.slash.1}?{query} 308
+	rewrite / /index.html
+	try_files {path}.html {path} =404
+	file_server
+
+	handle_errors 404 {
+		header -Server
+		header Cache-Control "no-store"
+		rewrite * /404.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/cfromthegroundup-access.log {
+			roll_size 10MiB
+			roll_keep 7
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				resp_headers delete
+				request>uri delete
+			}
+		}
+	}
+}

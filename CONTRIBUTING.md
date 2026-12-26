@@ -74,8 +74,7 @@ make smoke
 make sanitize
 ```
 
-The website's own checks are `make site-verify` and, with a PostgreSQL
-database, `make site-e2e` (see [site/README.md](site/README.md)).
+The website's own checks are `make site-verify` and, with Caddy and Playwright Chromium, `make site-e2e` (see [site/README.md](site/README.md)).
 
 ## License
 

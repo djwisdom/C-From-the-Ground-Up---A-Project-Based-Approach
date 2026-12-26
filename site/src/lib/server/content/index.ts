@@ -10,7 +10,7 @@ import type { Highlighter } from 'shiki';
 import { parseChapter, renderChapter } from './chapter.js';
 import { getHighlighter, highlightToHtml } from './highlight.js';
 import { lessonCommands, lessonMeta } from './metadata.js';
-import { courseRoot, findCourseRoot, githubBlobUrl, githubRawUrl } from './paths.js';
+import { courseRoot, githubBlobUrl, githubRawUrl } from './paths.js';
 import { parsePartSummaries, parseSummary } from './summary.js';
 
 /** Anchor of the solutions section on a lesson page; the chapters link to it. */
@@ -145,16 +145,6 @@ export async function loadCourse(root: string = courseRoot()): Promise<Course> {
 	});
 
 	return { parts, lessons };
-}
-
-/**
- * Whether the repository's content is on disk. It is at build time and in
- * development; the production server only has the build. Routes that load
- * content are prerendered, but SvelteKit can still reach them at runtime for
- * an unknown path such as /lessons/nope, which should be a 404, not a 500.
- */
-export function contentAvailable(): boolean {
-	return findCourseRoot() !== null;
 }
 
 let cached: Promise<Course> | undefined;

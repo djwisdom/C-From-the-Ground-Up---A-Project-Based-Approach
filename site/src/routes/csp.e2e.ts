@@ -27,9 +27,12 @@ for (const path of [
 	test(`${path} runs without CSP violations`, async ({ page }) => {
 		const response = await page.goto(path);
 		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-		const policy =
-			(await response?.headerValue('content-security-policy')) ??
-			(await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content'));
+		expect(await response?.headerValue('content-security-policy')).toContain(
+			"frame-ancestors 'none'"
+		);
+		const policy = await page
+			.locator('meta[http-equiv="content-security-policy"]')
+			.getAttribute('content');
 		expect(policy).toContain("script-src 'self'");
 		expect(await violations(page)).toEqual([]);
 	});

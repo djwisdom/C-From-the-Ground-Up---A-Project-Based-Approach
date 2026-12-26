@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 // The CSP hash of each inline <script> in src/app.html (the theme script that
@@ -26,6 +26,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// Caddy also uses the error document at arbitrary URL depths.
+			paths: { relative: false },
 			// Content Security Policy. Pages are prerendered, so SvelteKit uses
 			// hashes for the scripts it generates (and a <meta> tag on static
 			// pages). Styles allow inline attributes: Shiki colors code tokens

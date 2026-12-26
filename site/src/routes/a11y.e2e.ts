@@ -14,7 +14,7 @@ const pages = [
 	'/glossary',
 	'/about',
 	'/privacy',
-	'/account',
+	'/lessons/31-makefiles',
 	'/no-such-page'
 ];
 

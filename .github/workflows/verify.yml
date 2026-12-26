@@ -38,8 +38,6 @@ jobs:
           pipx install clang-format==23.1.5
           make check-format
 
-      # The deploy scripts run as root on the production host and cannot be
-      # run here, so shellcheck is the gate they get (it is on the runner).
       - name: Check shell scripts
         run: make check-shell
 
@@ -141,23 +139,6 @@ jobs:
     defaults:
       run:
         working-directory: site
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: cftgu
-          POSTGRES_PASSWORD: cftgu
-          POSTGRES_DB: cfromthegroundup
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cftgu -d cfromthegroundup"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 15
-    env:
-      DATABASE_URL: postgres://cftgu:cftgu@127.0.0.1:5432/cfromthegroundup
-
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -196,6 +177,11 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+      - name: Install Caddy for local static routing checks
+        run: |
+          go install github.com/caddyserver/caddy/v2/cmd/caddy@v2.11.9
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: End-to-end tests
         run: pnpm run test:e2e

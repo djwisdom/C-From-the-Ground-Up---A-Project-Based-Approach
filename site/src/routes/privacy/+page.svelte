@@ -1,71 +1,36 @@
 <script lang="ts">
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import { GITHUB_URL } from '#lib/site.js';
-	import { SESSION_DAYS } from '#lib/session.js';
 </script>
 
 <PageMeta
 	title="Privacy"
-	description="What C From The Ground Up stores about you, why, and how to get it or delete it. No ads, no third-party trackers."
+	description="How this browser saves your course progress and what our web server logs."
 />
 
 <div class="mx-auto max-w-prose px-4 py-12 sm:px-6">
 	<h1 class="text-title font-bold">Privacy</h1>
 	<div class="prose mt-8">
+		<p>C From The Ground Up has no accounts, ads, analytics or tracking cookies.</p>
+		<h2 id="without-an-account">What your browser saves</h2>
 		<p>
-			C From The Ground Up has no ads, no analytics and no trackers, and it never sells or shares
-			your data. You can take the whole course without an account.
+			This browser remembers your theme, your operating system tab, the lessons you completed and
+			when, and the last lesson you viewed and when. Your progress stays in this browser on this
+			device. The course does not send it to our server or sync it across devices. Clearing this
+			site's data removes your progress and preferences. We cannot restore them.
 		</p>
-
-		<h2 id="without-an-account">Without an account</h2>
+		<h2 id="where">Web server logs</h2>
 		<p>
-			Nothing about you is stored on our server. Your browser keeps, on this device only, your
-			theme, the operating system you picked in the compile instructions, and which lessons you have
-			finished. Clearing this site's data in your browser removes it.
+			To diagnose errors and keep the site running, our server logs connection details such as your
+			IP address, the time of the request and the response status. We omit the request path and
+			query string, request headers and response headers from access logs.
 		</p>
-
-		<h2 id="with-an-account">With an account</h2>
+		<h2 id="your-choices">Search and external tools</h2>
 		<p>
-			Accounts are optional and exist only so your progress follows you between devices. You sign in
-			with GitHub; we never see your GitHub password. We store:
-		</p>
-		<ul>
-			<li>
-				<strong>Your name and email address</strong>, as GitHub reports them, to show who is signed
-				in. We do not send you email.
-			</li>
-			<li>
-				<strong>Your GitHub account ID</strong> and the access token GitHub issues at sign-in, encrypted.
-				The token is not used after sign-in.
-			</li>
-			<li>
-				<strong>Your progress</strong>: which lessons you finished and when, and the lesson you
-				viewed last.
-			</li>
-			<li>
-				<strong>Your sign-in sessions</strong>: for each signed-in browser, when it signed in, the
-				IP address and the browser's user agent at the time, so sessions can be secured and abuse
-				limited. A session lasts {SESSION_DAYS} days unless you sign out.
-			</li>
-		</ul>
-		<p>
-			Cookies are used only to keep you signed in, plus a short-lived one that protects the step
-			through GitHub while you sign in. They are only used by this site, and signing out removes
-			them.
-		</p>
-
-		<h2 id="where">Where it is kept</h2>
-		<p>
-			On our own server, in a PostgreSQL database, with nightly backups on the same server that are
-			kept for 30 days. Our web server also keeps access logs (IP address, page and time) for seven
-			days to keep the site running.
-		</p>
-
-		<h2 id="your-choices">Getting or deleting your data</h2>
-		<p>
-			On your <a href="/account">account page</a> you can download everything we store about you as a
-			JSON file, sign out, or delete your account. Deleting removes your account, sessions and progress
-			at once; copies in backups disappear as the backups expire, within 30 days.
+			Search runs in your browser using a downloaded index. If you choose “Try it online”, your
+			browser sends the lesson source and compiler settings to
+			<a href="https://godbolt.org">Compiler Explorer</a> to open the example there. You can also download
+			the files and run them locally.
 		</p>
 
 		<h2 id="contact">Questions</h2>

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { contentAvailable, getCourse, getLesson } from '#lib/server/content/index.js';
+import { getCourse, getLesson } from '#lib/server/content/index.js';
 import type { EntryGenerator, RequestHandler } from './$types';
 
 // Each lesson file as a plain download, prerendered next to its lesson:
@@ -14,7 +14,6 @@ export const entries: EntryGenerator = async () => {
 };
 
 export const GET: RequestHandler = async ({ params }) => {
-	if (!contentAvailable()) error(404, 'Not found');
 	const lesson = await getLesson(params.slug);
 	const source = lesson?.sources.find((file) => file.name === params.name);
 	if (!source) error(404, 'Not found');
